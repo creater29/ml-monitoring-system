@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  # TimescaleDB: PostgreSQL with time-series extension
+  timescaledb:
+    image: timescale/timescaledb:latest-pg15
+    environment:
+      POSTGRES_DB: frauddb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescale_data:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql
+
+  # MLflow: model registry and experiment tracker
+  mlflow:
+    image: python:3.11-slim
+    command: >
+      bash -c "pip install mlflow psycopg2-binary &&
+               mlflow server --host 0.0.0.0 --port 5000
+               --backend-store-uri postgresql://postgres:postgres@timescaledb/frauddb
+               --default-artifact-root /mlflow/artifacts"
+    ports:
+      - "5000:5000"
+    volumes:
+      - mlflow_artifacts:/mlflow/artifacts
+    depends_on:
+      - timescaledb
+
+  # Your FastAPI serving + monitoring app
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DB_HOST: timescaledb
+      DB_NAME: frauddb
+      DB_USER: postgres
+      DB_PASSWORD: postgres
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+    volumes:
+      - ./model/artifacts:/app/model/artifacts
+    depends_on:
+      - timescaledb
+      - mlflow
+    command: uvicorn serving.api:app --host 0.0.0.0 --port 8000 --reload
+
+  # Grafana: dashboard
+  grafana:
+    image: grafana/grafana:latest
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - timescaledb
+
+volumes:
+  timescale_data:
+  mlflow_artifacts:
+  grafana_data:

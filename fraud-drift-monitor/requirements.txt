@@ -1,0 +1,15 @@
+xgboost
+scikit-learn
+pandas
+numpy
+fastapi
+uvicorn
+psycopg2-binary
+evidently
+mlflow
+apscheduler
+joblib
+sqlalchemy
+pytest
+requests
+scipy
