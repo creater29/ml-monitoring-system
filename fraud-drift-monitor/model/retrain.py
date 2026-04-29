@@ -148,16 +148,14 @@ def retrain_and_evaluate() -> dict:
         mlflow.log_metric("eval_pass_rate", eval_result['pass_rate'])
         mlflow.xgboost.log_model(new_model, "model")
 
-        new_run_id = mlflow.active_run().info.run_id
         new_version = f"v{datetime.utcnow().strftime('%Y%m%d%H%M%S')}"
 
     # Promotion decision
     if eval_result['pass_rate'] >= EVAL_PASS_THRESHOLD:
         # Promote: save new model as the live artifact
         new_model_path = os.path.join(base_dir, f'model/artifacts/model_{new_version}.json')
-        current_model_path = os.path.join(base_dir, 'model/artifacts/current_model.pkl')
         new_model.save_model(new_model_path)
-        joblib.dump(new_model, current_model_path)
+        new_model.save_model(os.path.join(base_dir, 'model/artifacts/current_model.json'))
         set_current_model_version(new_version)
         promoted = True
         reason = f"Eval pass rate {eval_result['pass_rate']:.1%} >= threshold {EVAL_PASS_THRESHOLD:.1%}"

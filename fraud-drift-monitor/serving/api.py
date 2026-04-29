@@ -14,6 +14,7 @@ if base_dir not in sys.path:
 
 from model.train import preprocess, CATEGORICAL_COLS, NUMERICAL_COLS
 from monitoring.logger import log_prediction
+from monitoring.scheduler import start_scheduler
 
 app = FastAPI(title="Fraud Detection API", version="1.0")
 
@@ -35,6 +36,8 @@ def load_model():
         print(f"[STARTUP] Model loaded. Version: {response_version}")
     except Exception as e:
         print(f"[STARTUP ERROR] Could not load model: {e}")
+
+    start_scheduler()
 
 def get_current_version() -> str:
     version_path = os.path.join(base_dir, 'model/artifacts/current_version.txt')
@@ -131,7 +134,7 @@ def metrics():
                 SUM(predicted_label) as fraud_count,
                 model_version
             FROM predictions
-            WHERE time > datetime('now', '-1 hour')
+            WHERE time > NOW() - INTERVAL '1 hour'
             GROUP BY model_version
             ORDER BY model_version DESC
             LIMIT 1
