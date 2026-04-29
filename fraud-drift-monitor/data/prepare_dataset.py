@@ -2,6 +2,9 @@ import pandas as pd
 import numpy as np
 from sklearn.model_selection import train_test_split
 import os
+import sys
+
+base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 def generate_synthetic_data(num_samples=20000):
     np.random.seed(42)
@@ -61,14 +64,14 @@ def generate_synthetic_data(num_samples=20000):
     # Simulate that not all transactions have identity info
     identity = identity.sample(frac=0.6, random_state=42)
 
-    os.makedirs('fraud-drift-monitor/data/raw', exist_ok=True)
-    transactions.to_csv('fraud-drift-monitor/data/raw/train_transaction.csv', index=False)
-    identity.to_csv('fraud-drift-monitor/data/raw/train_identity.csv', index=False)
+    os.makedirs(os.path.join(base_dir, 'data/raw'), exist_ok=True)
+    transactions.to_csv(os.path.join(base_dir, 'data/raw/train_transaction.csv'), index=False)
+    identity.to_csv(os.path.join(base_dir, 'data/raw/train_identity.csv'), index=False)
     print("Generated synthetic dataset.")
 
 def load_and_prepare():
-    transactions_path = 'fraud-drift-monitor/data/raw/train_transaction.csv'
-    identity_path = 'fraud-drift-monitor/data/raw/train_identity.csv'
+    transactions_path = os.path.join(base_dir, 'data/raw/train_transaction.csv')
+    identity_path = os.path.join(base_dir, 'data/raw/train_identity.csv')
 
     if not os.path.exists(transactions_path) or not os.path.exists(identity_path):
         print("Raw data not found. Generating synthetic fallback data...")
@@ -106,13 +109,13 @@ def load_and_prepare():
     )
 
     # Save splits
-    os.makedirs('fraud-drift-monitor/data/processed', exist_ok=True)
-    X_train.to_csv('fraud-drift-monitor/data/processed/X_train.csv', index=False)
-    X_val.to_csv('fraud-drift-monitor/data/processed/X_val.csv', index=False)
-    X_test.to_csv('fraud-drift-monitor/data/processed/X_test.csv', index=False)
-    y_train.to_csv('fraud-drift-monitor/data/processed/y_train.csv', index=False)
-    y_val.to_csv('fraud-drift-monitor/data/processed/y_val.csv', index=False)
-    y_test.to_csv('fraud-drift-monitor/data/processed/y_test.csv', index=False)
+    os.makedirs(os.path.join(base_dir, 'data/processed'), exist_ok=True)
+    X_train.to_csv(os.path.join(base_dir, 'data/processed/X_train.csv'), index=False)
+    X_val.to_csv(os.path.join(base_dir, 'data/processed/X_val.csv'), index=False)
+    X_test.to_csv(os.path.join(base_dir, 'data/processed/X_test.csv'), index=False)
+    y_train.to_csv(os.path.join(base_dir, 'data/processed/y_train.csv'), index=False)
+    y_val.to_csv(os.path.join(base_dir, 'data/processed/y_val.csv'), index=False)
+    y_test.to_csv(os.path.join(base_dir, 'data/processed/y_test.csv'), index=False)
 
     print(f"Train: {len(X_train)} rows")
     print(f"Val:   {len(X_val)} rows")

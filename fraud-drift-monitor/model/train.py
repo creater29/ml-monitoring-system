@@ -10,6 +10,9 @@ import mlflow.xgboost
 import joblib
 import os
 import json
+import sys
+
+base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # The categorical columns need label encoding before XGBoost can use them
 CATEGORICAL_COLS = ['ProductCD', 'card4', 'card6', 'P_emaildomain',
@@ -88,24 +91,24 @@ def generate_eval_suite(model, encoders, X_test, y_test):
         })
         case_id += 1
 
-    os.makedirs('fraud-drift-monitor/tests', exist_ok=True)
-    with open('fraud-drift-monitor/tests/eval_suite.json', 'w') as f:
+    os.makedirs(os.path.join(base_dir, 'tests'), exist_ok=True)
+    with open(os.path.join(base_dir, 'tests/eval_suite.json'), 'w') as f:
         json.dump(eval_suite, f, indent=2)
     print("Generated eval suite of 20 test cases.")
 
 def train():
     # Load data
-    X_train = pd.read_csv('fraud-drift-monitor/data/processed/X_train.csv')
-    X_val   = pd.read_csv('fraud-drift-monitor/data/processed/X_val.csv')
-    X_test  = pd.read_csv('fraud-drift-monitor/data/processed/X_test.csv')
-    y_train = pd.read_csv('fraud-drift-monitor/data/processed/y_train.csv').squeeze()
-    y_val   = pd.read_csv('fraud-drift-monitor/data/processed/y_val.csv').squeeze()
-    y_test  = pd.read_csv('fraud-drift-monitor/data/processed/y_test.csv').squeeze()
+    X_train = pd.read_csv(os.path.join(base_dir, 'data/processed/X_train.csv'))
+    X_val   = pd.read_csv(os.path.join(base_dir, 'data/processed/X_val.csv'))
+    X_test  = pd.read_csv(os.path.join(base_dir, 'data/processed/X_test.csv'))
+    y_train = pd.read_csv(os.path.join(base_dir, 'data/processed/y_train.csv')).squeeze()
+    y_val   = pd.read_csv(os.path.join(base_dir, 'data/processed/y_val.csv')).squeeze()
+    y_test  = pd.read_csv(os.path.join(base_dir, 'data/processed/y_test.csv')).squeeze()
 
     # Save reference distribution for TransactionAmt for the drift detector
-    os.makedirs('fraud-drift-monitor/model/artifacts', exist_ok=True)
+    os.makedirs(os.path.join(base_dir, 'model/artifacts'), exist_ok=True)
     reference_transaction_amt = X_train['TransactionAmt'].dropna().values
-    np.save('fraud-drift-monitor/model/artifacts/reference_transaction_amt.npy', reference_transaction_amt)
+    np.save(os.path.join(base_dir, 'model/artifacts/reference_transaction_amt.npy'), reference_transaction_amt)
 
     # Preprocess — fit encoders on training data only
     # This is critical: never fit on validation/test data (data leakage)
@@ -113,7 +116,7 @@ def train():
     X_val_enc = preprocess(X_val, encoders=encoders, fit=False)
 
     # Save encoders — needed at serving time and retraining time
-    joblib.dump(encoders, 'fraud-drift-monitor/model/artifacts/encoders.pkl')
+    joblib.dump(encoders, os.path.join(base_dir, 'model/artifacts/encoders.pkl'))
 
     # XGBoost parameters
     # scale_pos_weight handles class imbalance: ratio of negatives to positives
@@ -170,10 +173,9 @@ def train():
         run_id = mlflow.active_run().info.run_id
         print(f"\nMLflow run ID: {run_id}")
 
-        # Also save model explicitly to artifacts folder for simple loading
-        model.save_model('fraud-drift-monitor/model/artifacts/model_v1.json')
-        joblib.dump(model, 'fraud-drift-monitor/model/artifacts/current_model.pkl')
-        with open('fraud-drift-monitor/model/artifacts/current_version.txt', 'w') as f:
+        # Standardize on only saving to native json format (resolves moderate issue #11)
+        model.save_model(os.path.join(base_dir, 'model/artifacts/current_model.json'))
+        with open(os.path.join(base_dir, 'model/artifacts/current_version.txt'), 'w') as f:
             f.write("v1")
         print("Model version v1 saved.")
 

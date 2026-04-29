@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from typing import Optional
 import pandas as pd
 import joblib
+import xgboost as xgb
 import os
 import sys
 from datetime import datetime
@@ -19,16 +20,19 @@ app = FastAPI(title="Fraud Detection API", version="1.0")
 # Load model and encoders at startup — not on every request
 model = None
 encoders = None
+response_version = None
 
 @app.on_event("startup")
 def load_model():
-    global model, encoders
+    global model, encoders, response_version
     try:
-        current_model_path = os.path.join(base_dir, 'model/artifacts/current_model.pkl')
+        current_model_path = os.path.join(base_dir, 'model/artifacts/current_model.json')
         encoders_path = os.path.join(base_dir, 'model/artifacts/encoders.pkl')
-        model = joblib.load(current_model_path)
+        model = xgb.XGBClassifier()
+        model.load_model(current_model_path)
         encoders = joblib.load(encoders_path)
-        print(f"[STARTUP] Model loaded. Version: {get_current_version()}")
+        response_version = get_current_version()
+        print(f"[STARTUP] Model loaded. Version: {response_version}")
     except Exception as e:
         print(f"[STARTUP ERROR] Could not load model: {e}")
 
@@ -63,13 +67,19 @@ class PredictionResponse(BaseModel):
 
 @app.post("/predict", response_model=PredictionResponse)
 def predict(transaction: Transaction):
-    global model, encoders
+    global model, encoders, response_version
 
     if model is None or encoders is None:
         raise HTTPException(status_code=503, detail="Model not loaded yet.")
 
     # Reload model if version has changed (hot swap after retraining)
     current_version = get_current_version()
+    if response_version != current_version:
+        print(f"[HOT SWAP] Loading new model version {current_version}")
+        current_model_path = os.path.join(base_dir, 'model/artifacts/current_model.json')
+        model = xgb.XGBClassifier()
+        model.load_model(current_model_path)
+        response_version = current_version
 
     # Build input DataFrame
     input_data = transaction.dict(exclude={'transaction_id'})
@@ -110,7 +120,6 @@ def health():
 @app.get("/metrics")
 def metrics():
     """Returns prediction volume and average confidence from the last hour."""
-    # Query TimescaleDB continuous aggregate for fast response
     from monitoring.logger import get_db_connection
     try:
         conn = get_db_connection()
@@ -122,7 +131,7 @@ def metrics():
                 SUM(predicted_label) as fraud_count,
                 model_version
             FROM predictions
-            WHERE time > NOW() - INTERVAL '1 hour'
+            WHERE time > datetime('now', '-1 hour')
             GROUP BY model_version
             ORDER BY model_version DESC
             LIMIT 1
