@@ -168,8 +168,7 @@ def train():
         # Log the model — MLflow assigns version "1" automatically
         mlflow.xgboost.log_model(model, "model")
 
-        run_id = mlflow.active_run().info.run_id
-        print(f"\nMLflow run ID: {run_id}")
+        print(f"\nMLflow run ID: {mlflow.active_run().info.run_id}")
 
         # Standardize on only saving to native json format (resolves moderate issue #11)
         model.save_model(os.path.join(base_dir, 'model/artifacts/current_model.json'))

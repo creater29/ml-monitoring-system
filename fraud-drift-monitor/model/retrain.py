@@ -1,7 +1,6 @@
 import pandas as pd
 import numpy as np
 import xgboost as xgb
-from sklearn.metrics import roc_auc_score, classification_report
 import mlflow
 import mlflow.xgboost
 import joblib

@@ -2,7 +2,7 @@ import pandas as pd
 import numpy as np
 from scipy import stats
 import psycopg2
-from datetime import datetime, timedelta
+from datetime import datetime
 import os
 
 # PSI threshold constants
