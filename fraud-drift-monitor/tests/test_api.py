@@ -1,8 +1,6 @@
 from fastapi.testclient import TestClient
-import pytest
 import sys
 import os
-import joblib
 from unittest.mock import patch, MagicMock
 
 base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
