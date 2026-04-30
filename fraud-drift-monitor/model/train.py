@@ -3,14 +3,12 @@ import numpy as np
 import xgboost as xgb
 from sklearn.preprocessing import LabelEncoder
 from sklearn.impute import SimpleImputer
-from sklearn.pipeline import Pipeline
 from sklearn.metrics import classification_report, roc_auc_score
 import mlflow
 import mlflow.xgboost
 import joblib
 import os
 import json
-import sys
 
 base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

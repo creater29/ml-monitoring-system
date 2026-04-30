@@ -10,9 +10,6 @@ PSI_WARNING   = 0.1   # log warning, no action
 PSI_RETRAIN   = 0.2   # trigger retraining
 KS_ALPHA      = 0.05  # p-value threshold for KS test
 
-FEATURES_TO_MONITOR = ['TransactionAmt', 'transaction_amt']  # numerical features only
-# Categorical drift is handled by PSI on label-encoded values
-
 def compute_psi(expected: np.ndarray, actual: np.ndarray, bins: int = 10) -> float:
     """
     Computes Population Stability Index between two arrays.
@@ -65,10 +62,10 @@ def fetch_recent_predictions(window_minutes: int = 30) -> pd.DataFrame:
     query = """
         SELECT transaction_amt, confidence, predicted_label, model_version
         FROM predictions
-        WHERE time > NOW() - INTERVAL '%s minutes'
+        WHERE time > NOW() - (%(window)s * INTERVAL '1 minute')
         ORDER BY time DESC
     """
-    df = pd.read_sql(query, conn, params=(window_minutes,))
+    df = pd.read_sql(query, conn, params={'window': window_minutes})
     conn.close()
     return df
 
@@ -111,10 +108,7 @@ def run_drift_check(reference_data: np.ndarray = None) -> dict:
     # Compute KS test for TransactionAmt
     ks_stat, ks_pvalue = compute_ks(reference_data, current_data)
 
-    # Also check confidence decay — if average prediction confidence
-    # drops significantly, the model is uncertain about the data it's seeing
     avg_confidence = recent['confidence'].mean()
-    confidence_drop = 1.0 - avg_confidence  # higher = more uncertain
 
     # Determine action
     if psi_score >= PSI_RETRAIN and ks_pvalue < KS_ALPHA:

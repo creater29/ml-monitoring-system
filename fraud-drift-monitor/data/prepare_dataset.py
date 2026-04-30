@@ -2,7 +2,6 @@ import pandas as pd
 import numpy as np
 from sklearn.model_selection import train_test_split
 import os
-import sys
 
 base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 

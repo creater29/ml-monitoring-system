@@ -41,6 +41,9 @@ def drift_check_job():
         logging.error(f"[SCHEDULER] Error running drift check: {e}")
 
 def start_scheduler():
+    if scheduler.running:
+        return scheduler
+
     scheduler.add_job(
         drift_check_job,
         trigger=IntervalTrigger(minutes=5),
